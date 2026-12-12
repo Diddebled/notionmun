@@ -62,3 +62,8 @@ License: Common Public Attribution License 1.0, reproduced in LICENSE.
 Except for the user-supplied quotation displayed as provided, these modifications
 do not imply endorsement by the original developer. The quotation has not been
 independently verified.
+
+## 2026-12-12
+
+- Updated the dashboard quote to "I love NotionMUN" with the attribution "Paul T."
+  while keeping the displayed date 11/4/2026. Copyright notices are unchanged.

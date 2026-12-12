@@ -29,8 +29,8 @@ async function main() {
     assert.ok((await page.locator('.venue-photo').innerText()).includes('CC BY 4.0'));
     assert.equal(await page.locator('.notebook-signoff p').innerText(), 'From Motion To Notion');
     assert.equal(await page.locator('.sidebar-bottom p').innerText(), 'From Motion To Notion');
-    assert.equal(await page.locator('.brand-quote blockquote').innerText(), '"I love notionMUN"');
-    assert.ok((await page.locator('.brand-quote figcaption').innerText()).includes('- Paul Taechaaukarakul'));
+    assert.equal(await page.locator('.brand-quote blockquote').innerText(), '"I love NotionMUN"');
+    assert.ok((await page.locator('.brand-quote figcaption').innerText()).startsWith('- Paul T.\n'));
     assert.equal(await page.locator('.brand-quote time').innerText(), '11/4/2026');
     assert.equal(await page.locator('.brand-quote time').getAttribute('datetime'), '2026-11-04');
     await page.getByLabel("Chair's notes").fill('Invite smaller delegations into the next caucus.');
@@ -148,7 +148,7 @@ async function main() {
         assert.ok(size.doc <= size.width + 1, `${route} overflows at ${viewport.width}: ${size.doc}`);
         if (route === '/') {
           assert.equal(await page.locator('.notebook-signoff p').innerText(), 'From Motion To Notion');
-          assert.equal(await page.locator('.brand-quote blockquote').innerText(), '"I love notionMUN"');
+          assert.equal(await page.locator('.brand-quote blockquote').innerText(), '"I love NotionMUN"');
         }
         await page.waitForFunction(() => [...document.images].every((img) => img.complete));
         const broken = await page.locator('img').evaluateAll((imgs) => imgs.filter((img) => img.naturalWidth === 0).map((img) => img.src));
