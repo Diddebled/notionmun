@@ -17,6 +17,26 @@ function toQueueEntry(delegate) {
   return { id: delegate.id, country: shortCountryName(delegate), countryCode: delegate.countryCode };
 }
 
+export function unspokenOptions(suggestions, queue) {
+  const rollCall = isRollCallTaken(suggestions);
+  const queued = new Set(queue.map((speaker) => speaker.id));
+  return suggestions.filter((s) => !queued.has(s.id) && !s.hasSpoken && (!rollCall || s.present))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function matchSpeakers(suggestions, query) {
+  const search = query.toLowerCase().trim();
+  if (!search) return suggestions;
+  const exact = [];
+  const partial = [];
+  for (const speaker of suggestions) {
+    const terms = [speaker.name, speaker.code, ...(speaker.alias ?? [])].filter(Boolean).map((s) => s.toLowerCase());
+    if (terms.includes(search)) exact.push(speaker);
+    else if (terms.some((term) => term.includes(search))) partial.push(speaker);
+  }
+  return [...exact, ...partial];
+}
+
 // MotionInput reports the mover as the words that matched, which may be an
 // alias ("US", "Holland"), so every name the country goes by is checked.
 function findMover(delegates, mover) {

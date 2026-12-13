@@ -113,6 +113,28 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .queue-entry-heading > div:first-child > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .queue-entry-actions { padding-left: 32px; }
 .queue-entry-actions button { padding: 5px 9px; }
+.rollcall-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.rollcall-tools label, .rollcall-tools select, .speaker-search {
+  min-height: 40px; padding: 8px 12px; border: 1px solid var(--app-border); border-radius: 5px;
+  font-size: 14px; background: var(--app-input); color: var(--app-text);
+}
+.rollcall-tools label { display: flex; align-items: center; gap: 9px; flex: 1 1 240px; min-width: 0; }
+.rollcall-tools input { flex: 1; width: 100%; }
+.rollcall-tools select { flex: 1 0 165px; max-width: 100%; }
+.delegate-roster-row > span:first-child { min-width: 0; flex-shrink: 1; overflow-wrap: anywhere; }
+.speaker-search { width: 100%; }
+.speaker-options { margin: 12px 0 18px; max-height: 46dvh; overflow-y: auto; }
+.speaker-options label {
+  display: flex; align-items: center; gap: 12px; padding: 10px 8px; min-height: 46px;
+  border-bottom: 1px solid var(--app-border); cursor: pointer; font-size: 14px; overflow-wrap: anywhere;
+}
+.speaker-options label:hover, .speaker-options label:has(:checked) { background: var(--app-chip); }
+.speaker-options input { width: 17px; height: 17px; flex: none; accent-color: var(--accent); }
+.speaker-options label > span:last-child { margin-left: auto; color: var(--accent); font-variant-numeric: tabular-nums; }
+@media (max-width: 1279px) {
+  .notion-main .session-page { height: auto; overflow: visible; }
+  .session-page .queue-panel { height: auto; max-height: 85dvh; min-height: 430px; }
+}
 .majority-rule { display: flex; gap: 20px; justify-content: space-between; align-items: center; padding-bottom: 22px; margin-bottom: 22px; border-bottom: 1px solid var(--app-border); }
 .majority-rule label { display: grid; gap: 8px; font-size: 12px; color: var(--app-text-muted); }
 .majority-rule select { padding: 8px; background: var(--app-input); border: 1px solid var(--app-border); color: var(--app-text); font-size: 13px; max-width: 100%; }
@@ -131,6 +153,9 @@ button:disabled { cursor: not-allowed; opacity: .45; }
   .session-board-grid > :first-child { min-height: 650px; }
 }
 @media (max-width: 640px) {
+  .speech-summary { gap: 6px; }
+  .speech-summary > div { padding: 12px 3px; overflow-wrap: anywhere; }
+  .speech-summary p:first-child { font-size: 16px; }
   .app-shell > .mx-auto.p-8 { padding: 24px 18px; }
   .app-shell.p-8 { padding: 24px 18px; }
   .app-shell h1 { min-width: 0; overflow-wrap: anywhere; }

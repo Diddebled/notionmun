@@ -50,6 +50,8 @@ export default function SessionPage() {
     name: shortCountryName(delegate),
     code: delegate.countryCode,
     alias: countryAliases(delegate),
+    present: delegate.present,
+    hasSpoken: delegate.hasSpoken,
   }));
 
   // The nav pill/badge just needs the motion type ("Moderated Caucus"), not

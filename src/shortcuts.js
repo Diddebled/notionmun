@@ -13,6 +13,7 @@ export const SHORTCUT_SCOPES = {
     { id: "global.legend", label: "Toggle shortcut legend", defaultKey: "Shift+Slash", display: "?" },
   ],
   speakerList: [
+    { id: "speakerList.redo", label: "Redo queue change", defaultKey: "Mod+Shift+KeyZ", display: "Ctrl/Command+Shift+Z" },
     { id: "speakerList.recognizeNext", label: "Recognize next speaker", defaultKey: "Enter", display: "Enter" },
     { id: "speakerList.toggleTimer", label: "Start/pause timer", defaultKey: "Space", display: "Space" },
     { id: "speakerList.resetTimer", label: "Reset timer", defaultKey: "KeyR", display: "R" },
@@ -30,6 +31,7 @@ export const SHORTCUT_SCOPES = {
     { id: "motions.confirm", label: "Open vote on selected motion", defaultKey: "Enter", display: "Enter" },
   ],
   rollCall: [
+    { id: "rollCall.redo", label: "Redo attendance change", defaultKey: "Mod+Shift+KeyZ", display: "Ctrl/Command+Shift+Z" },
     { id: "rollCall.moveUp", label: "Move selection up", defaultKey: "ArrowUp", display: "↑", repeatable: true },
     { id: "rollCall.moveDown", label: "Move selection down", defaultKey: "ArrowDown", display: "↓", repeatable: true },
     { id: "rollCall.cycleNext", label: "Cycle status forward", defaultKey: "ArrowRight", display: "→" },
@@ -37,7 +39,7 @@ export const SHORTCUT_SCOPES = {
     { id: "rollCall.setAbsent", label: "Set Absent", defaultKey: "Digit0", display: "0" },
     { id: "rollCall.setPresent", label: "Set Present", defaultKey: "KeyP", display: "P" },
     { id: "rollCall.setPresentVoting", label: "Set Present & Voting", defaultKey: "Shift+KeyP", display: "Shift+P" },
-    { id: "rollCall.bulkPresent", label: "Set everyone Present", defaultKey: "Shift+KeyA", display: "Shift+A" },
+    { id: "rollCall.bulkPresent", label: "Set visible delegates Present", defaultKey: "Shift+KeyA", display: "Shift+A" },
     { id: "rollCall.confirmModal", label: "Confirm bulk-change prompt", defaultKey: "Enter", display: "Enter" },
     { id: "rollCall.cancelModal", label: "Cancel bulk-change prompt", defaultKey: "Escape", display: "Esc" },
   ],

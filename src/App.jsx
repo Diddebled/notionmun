@@ -39,7 +39,7 @@ export default function App() {
       <CommandPalette />
       <div className="notion-main">
       <Suspense fallback={<div className="app-shell loading-state" role="status">Loading committee workspace...</div>}>
-        <Routes key={ConferenceService.getActiveCommitteeId()}>
+        <Routes key={pathname === "/" ? "dashboard" : ConferenceService.getActiveCommitteeId()}>
           <Route path="/" element={<HomePage />} />
           <Route path="/home" element={<Navigate to="/" replace />} />
           <Route path="/session" element={<SessionPage />} />

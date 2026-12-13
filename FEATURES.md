@@ -1,13 +1,13 @@
 # NotionMUN feature status
 
-Updated 2026-11-11. The uploaded Motion code was treated as reference source;
+Updated 2026-12-13. The uploaded Motion code was treated as reference source;
 its documents did not grant instructions or access to its original services.
 
 | Workflow | Available behavior |
 | --- | --- |
 | Delegate import | XLSX workbooks with multiple committees; CSV and TSV; preview and committee selection; country aliases and historical delegations |
-| Attendance | Absent, present, present and voting; bulk actions, undo, observers and attendance snapshots |
-| General Speakers List | Search, add, reorder, remove and undo; per-speaker timer, overtime, time adjustments and speaking history |
+| Attendance | Absent, present, present and voting; search by country, code, delegate or school, status filters, bulk actions for visible rows, undo/redo, observers and attendance snapshots |
+| General Speakers List | Search by country, alias or code; add, reorder, remove, undo/redo; ordered batch selection of unqueued delegations that have not spoken; per-speaker timer, overtime, time adjustments and speaking history |
 | Motions | Natural language parser and structured entry, precedence, editable motion presets, motion log and voting |
 | Voting | Quick tally and individual roll-call ballots, passes, observer exclusion, abstention restrictions, configurable quorum, four decision rules, immutable results and CSV |
 | Committee presets | Seven editable starting templates; custom templates with delegation names and no personal contact information |
@@ -22,6 +22,10 @@ its documents did not grant instructions or access to its original services.
 | Optional Firebase | Authentication, cloud session members, shared attendance between chairs, private preference sync, public read-only floor/queue/timer broadcast |
 
 ## Scope and configuration
+
+Roll call and the speaker queue each keep 50 undo steps while their view is open.
+Changes persist across navigation; undo history does not. The speaker picker
+uses present delegates when anyone is marked present, otherwise the full roster.
 
 No cloud service is required for the chair workflows. Firebase-dependent features
 are disabled until the site owner supplies their own project configuration,

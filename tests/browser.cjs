@@ -47,16 +47,68 @@ async function main() {
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await page.getByRole('button', { name: 'Next speaker', exact: true }).click();
     await page.getByRole('heading', { name: 'United Kingdom', exact: true }).waitFor();
+    const picker = page.getByRole('button', { name: /Not yet spoken/ });
+    const openPicker = async () => {
+      await picker.click();
+      await page.getByRole('dialog', { name: 'Not yet spoken' }).waitFor();
+    };
+    await openPicker();
+    assert.equal(await page.getByRole('checkbox', { name: /United States/ }).count(), 0);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Undo queue change' }).click();
+    await page.getByRole('heading', { name: 'United States', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Redo queue change' }).click();
+    await page.getByRole('heading', { name: 'United Kingdom', exact: true }).waitFor();
+    await openPicker();
+    await page.getByRole('checkbox', { name: /Japan/ }).check();
+    await page.getByLabel('Search unspoken delegations').fill('IND');
+    await page.getByRole('checkbox', { name: /India/ }).check();
+    await page.getByRole('button', { name: 'Add to queue (2)' }).click();
+    const queue = page.locator('.queue-entry');
+    assert.match(await queue.nth(-2).innerText(), /Japan/);
+    assert.match(await queue.last().innerText(), /India/);
+    await page.getByRole('button', { name: 'Undo queue change' }).click();
+    assert.equal(await queue.count(), 4);
     await page.getByRole('button', { name: 'Undo queue change' }).click();
     await page.getByRole('heading', { name: 'United States', exact: true }).waitFor();
     await page.getByPlaceholder('Country...').fill('Brazil');
     await page.getByPlaceholder('Country...').press('Enter');
     await page.getByText('Brazil', { exact: true }).waitFor();
+    assert.ok(await page.getByRole('button', { name: 'Redo queue change' }).isDisabled());
     await page.reload();
     await page.getByText('Brazil', { exact: true }).waitFor();
     console.log('PASS timer, next, undo, queue persistence');
 
     await go('/rollcall');
+    const search = page.getByLabel('Search roster');
+    const filter = page.getByLabel('Filter attendance');
+    const rows = page.locator('.delegate-roster-row');
+    const bulk = page.locator('.rollcall-everyone');
+    const absent = bulk.getByRole('button', { name: 'Absent', exact: true });
+    const total = await rows.count();
+    await search.fill('United');
+    const matched = await rows.count();
+    assert.ok(matched >= 2 && matched < total);
+    await absent.click();
+    if (await page.getByRole('dialog').count()) await page.getByRole('button', { name: 'Confirm' }).click();
+    await page.getByLabel('Clear filters').click();
+    await filter.selectOption('absent');
+    assert.equal(await rows.count(), matched);
+    await rows.first().getByRole('button', { name: 'Present', exact: true }).click();
+    assert.equal(await rows.count(), matched - 1);
+    const undo = page.getByRole('button', { name: 'Undo attendance change' });
+    await undo.click();
+    await undo.click();
+    assert.equal(await rows.count(), 0);
+    assert.ok(await absent.isDisabled());
+    await page.keyboard.press('Control+Shift+z');
+    assert.equal(await rows.count(), matched);
+    await undo.click();
+    await page.getByLabel('Clear filters').click();
+    await absent.click();
+    await page.getByRole('dialog', { name: 'Apply to everyone?' }).waitFor();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    assert.equal(await rows.count(), total);
     const row = page.locator('.delegate-roster-row').first();
     await row.getByRole('button', { name: 'Absent', exact: true }).click();
     assert.equal(await row.getByRole('button', { name: 'Absent', exact: true }).getAttribute('aria-pressed'), 'true');
@@ -105,6 +157,7 @@ async function main() {
     const [backupDownload] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Backup', exact: true }).click()]);
     const backup = JSON.parse(await fs.readFile(await backupDownload.path(), 'utf8'));
     assert.equal(backup.format, 'motion-workspace');
+    assert.equal(backup.conference.committees[backup.conference.activeCommittee].delegates[0].speakingTime, 0);
     assert.equal(Object.values(backup.conference.committees)[0].resolutions.length, 1);
     await page.getByLabel("Chair's notes").fill('Temporary note after the backup.');
     await page.getByLabel('Restore workspace backup').setInputFiles({ name: 'same-committee.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
@@ -125,6 +178,7 @@ async function main() {
     await page.getByRole('heading', { name: 'SOCHUM', exact: true }).waitFor();
     await page.getByLabel('Restore workspace backup').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
     await page.getByRole('status').filter({ hasText: 'Workspace restored.' }).waitFor();
+    assert.equal(await page.getByLabel('Committee agenda').inputValue(), backup.conference.committees[backup.conference.activeCommittee].topic || '');
     assert.equal(await page.getByLabel("Chair's notes").inputValue(), 'Invite smaller delegations into the next caucus.');
     console.log('PASS XLSX committee import and backup restore');
 
@@ -153,7 +207,16 @@ async function main() {
         await page.waitForFunction(() => [...document.images].every((img) => img.complete));
         const broken = await page.locator('img').evaluateAll((imgs) => imgs.filter((img) => img.naturalWidth === 0).map((img) => img.src));
         assert.deepEqual(broken, [], `${route} has broken images`);
-        if (['/', '/session', '/resolutions', '/vote'].includes(route)) await page.screenshot({ path: `test-results/${viewport.width}-${route.slice(1) || 'home'}.png`, fullPage: true });
+        if (['/', '/session', '/rollcall', '/resolutions', '/vote'].includes(route)) await page.screenshot({ path: `test-results/${viewport.width}-${route.slice(1) || 'home'}.png`, fullPage: true });
+        if (route === '/session') {
+          await picker.focus();
+          await picker.press('Enter');
+          const dialog = page.getByRole('dialog', { name: 'Not yet spoken' });
+          await dialog.getByRole('checkbox').first().check();
+          assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+          await page.screenshot({ path: `test-results/${viewport.width}-speaker-picker.png` });
+          await page.keyboard.press('Escape');
+        }
       }
     }
     assert.deepEqual(errors, []);

@@ -67,3 +67,12 @@ independently verified.
 
 - Updated the dashboard quote to "I love NotionMUN" with the attribution "Paul T."
   while keeping the displayed date 11/4/2026. Copyright notices are unchanged.
+
+## 2026-12-13
+
+- Added roll call search, status filters, absence totals and bulk actions
+  scoped to matching delegates. Preserved observer voting restrictions.
+- Added ordered batch selection of unqueued delegations that have not spoken,
+  speaker code search, and multi-step undo and redo for attendance and the
+  speaker queue, including recorded speaking times.
+- Kept import and restore confirmations visible across committee changes.

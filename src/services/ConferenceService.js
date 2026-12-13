@@ -348,16 +348,21 @@ class ConferenceService {
   // Roll call's 3-state model ("absent" | "present" | "voting", the last
   // meaning present-and-voting) collapses onto the existing present/voting
   // booleans rather than adding a third field - voting implies present.
+  setAttendanceStates(states) {
+    const changed = [];
+    for (const delegate of this.getDelegates()) {
+      if (!states.has(delegate.id)) continue;
+      const state = states.get(delegate.id);
+      delegate.present = state !== "absent";
+      delegate.voting = state === "voting" && !delegate.observer;
+      changed.push(delegate.id);
+    }
+    if (changed.length) this.persist();
+    return changed;
+  }
+
   setAttendanceState(id, state) {
-    const delegate = this.getDelegate(id);
-
-    if (!delegate) return false;
-
-    delegate.present = state !== "absent";
-    delegate.voting = state === "voting" && !delegate.observer;
-    this.persist();
-
-    return true;
+    return this.setAttendanceStates(new Map([[id, state]])).length > 0;
   }
 
   setAllAttendanceState(state) {

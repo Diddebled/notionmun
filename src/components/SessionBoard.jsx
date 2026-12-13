@@ -8,7 +8,10 @@ import ShortcutLegend from "./ShortcutLegend";
 import ConferenceService from "../services/ConferenceService";
 import LiveSessionService from "../services/LiveSessionService";
 import { useDaisShortcuts } from "../hooks/useDaisShortcuts";
-import { Undo2 } from "lucide-react";
+import EditHistoryControls from "./EditHistoryControls";
+import useEditHistory from "../hooks/useEditHistory";
+import SpeakerPicker from "./SpeakerPicker";
+import { unspokenOptions } from "../utils/speakersQueue";
 import { publicPresenterState } from "../services/desk";
 
 // Shared by the real /session route and the landing page's hero preview,
@@ -46,13 +49,20 @@ export default function SessionBoard({
   const navigate = useNavigate();
   const timerRef = useRef(null);
   const queueRef = useRef(null);
-  // Single-slot "undo the last thing" - not a history stack. Holds a plain
-  // { queue, history } snapshot taken right before the most recent mutation,
-  // from every mutation site (mouse or keyboard) - see nextSpeaker,
-  // removeSelected, and the Queue element's wrapped setQueue below. A ref
-  // (not state) since it doesn't need to trigger a render on its own, only
-  // the undo it drives does.
-  const undoRef = useRef(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const options = unspokenOptions(suggestions, queue);
+  const edits = useEditHistory((snapshot) => {
+    if (snapshot.speech) ConferenceService.restoreSpeaking(snapshot.speech.id, snapshot.speech);
+    setQueue(snapshot.queue);
+    setHistory(snapshot.history);
+    setSelectedId(snapshot.selectedId);
+  });
+
+  function changeQueue(next, selection = selectedId) {
+    edits.record({ queue, history, selectedId }, { queue: next, history, selectedId: selection });
+    setQueue(next);
+    setSelectedId(selection);
+  }
 
   // The Queue component renders the full queue - the current speaker is
   // just whoever sits at index 0, so moving them (e.g. to the bottom) hands
@@ -105,16 +115,19 @@ export default function SessionBoard({
 
     // The speaker's prior record rides along so undo also un-counts the speech.
     const delegate = ConferenceService.getDelegate(queue[0].id);
-    const speech = delegate && {
+    const speechRecord = () => delegate && {
       id: delegate.id,
       hasSpoken: delegate.hasSpoken,
       speakingTime: delegate.speakingTime,
     };
 
-    undoRef.current = { queue, history, speech };
+    const before = { queue, history, selectedId, speech: speechRecord() };
     ConferenceService.markSpoken(queue[0].id, Math.round(elapsedSeconds));
-    setHistory((prev) => [...prev, queue[0]]);
-    setQueue((prev) => prev.slice(1));
+    const next = queue.slice(1);
+    const spoken = [...history, queue[0]];
+    edits.record(before, { queue: next, history: spoken, selectedId, speech: speechRecord() });
+    setHistory(spoken);
+    setQueue(next);
   };
 
   // Drives the advance through Timer's own nextSpeaker (via triggerNext)
@@ -127,18 +140,8 @@ export default function SessionBoard({
 
   function removeSelected() {
     if (clampedQueueIndex < 0) return;
-    undoRef.current = { queue, history };
-    setSelectedId(queue[clampedQueueIndex + 1]?.id ?? queue[clampedQueueIndex - 1]?.id ?? null);
-    setQueue((prev) => prev.filter((_, i) => i !== clampedQueueIndex));
-  }
-
-  function performUndo() {
-    const snapshot = undoRef.current;
-    if (!snapshot) return;
-    undoRef.current = null;
-    if (snapshot.speech) ConferenceService.restoreSpeaking(snapshot.speech.id, snapshot.speech);
-    setQueue(snapshot.queue);
-    setHistory(snapshot.history);
+    const selection = queue[clampedQueueIndex + 1]?.id ?? queue[clampedQueueIndex - 1]?.id ?? null;
+    changeQueue(queue.filter((_, i) => i !== clampedQueueIndex), selection);
   }
 
   useDaisShortcuts(
@@ -151,13 +154,14 @@ export default function SessionBoard({
       "speakerList.addSpeaker": () => queueRef.current?.focusAddInput(),
       "speakerList.moveUp": () => moveSelection(-1),
       "speakerList.moveDown": () => moveSelection(1),
-      "global.undo": performUndo,
+      "global.undo": edits.undo,
+      "speakerList.redo": edits.redo,
       "global.legend": () => setLegendOpen((open) => !open),
       "global.viewRollCall": () => navigate("/rollcall"),
       "global.viewMotions": () => navigate("/motion"),
       "global.viewGeneralVoting": () => navigate("/vote"),
     },
-    { active: linked }
+    { active: linked && !pickerOpen }
   );
 
   const estimatedMinutes = Math.ceil((queue.length * speechLength) / 60);
@@ -181,8 +185,8 @@ export default function SessionBoard({
                 {currentSpeaker?.country ?? "No speaker selected"}
               </h1>
             </div>
-            <div className="flex items-center gap-2"><span className="rounded-none border border-[var(--app-border)] bg-[var(--app-chip)] px-3 py-1.5 text-[10px] uppercase tracking-[0.22em] text-[var(--app-text-secondary)]">{activeMotion}</span>
-              <button className="icon-button" aria-label="Undo queue change" title="Undo queue change" onClick={performUndo}><Undo2 size={17} /></button></div>
+            <div className="flex flex-wrap items-center gap-2"><span className="rounded-none border border-[var(--app-border)] bg-[var(--app-chip)] px-3 py-1.5 text-[10px] uppercase tracking-[0.22em] text-[var(--app-text-secondary)]">{activeMotion}</span>
+              <EditHistoryControls edits={edits} subject="queue" /></div>
           </div>
 
           <div className="flex flex-1 flex-col items-center justify-center gap-12">
@@ -199,7 +203,7 @@ export default function SessionBoard({
             />
           </div>
 
-          <div className="mt-auto grid grid-cols-3 gap-5 sm:gap-4">
+          <div className="speech-summary mt-auto grid grid-cols-3 gap-5 sm:gap-4">
             <div className="rounded-none border border-[var(--app-border)] bg-[var(--app-chip)] px-6 py-4 xl:py-5 text-center">
               <p className="text-2xl sm:text-xl sm:text-4xl font-semibold">
                 {estimatedMinutes} min
@@ -224,16 +228,17 @@ export default function SessionBoard({
         <Queue
           ref={queueRef}
           queue={queue}
-          setQueue={(next) => {
-            undoRef.current = { queue, history };
-            setQueue(next);
-          }}
+          setQueue={changeQueue}
+          onPick={linked ? () => setPickerOpen(true) : undefined}
+          unspokenCount={options.length}
           suggestions={suggestions}
           selectedIndex={clampedQueueIndex}
           onSelectIndex={selectAt}
         />
       </div>
 
+      {pickerOpen && <SpeakerPicker options={options} onClose={() => setPickerOpen(false)}
+        onAdd={(speakers) => { changeQueue([...queue, ...speakers]); setPickerOpen(false); }} />}
       {linked && (
         <ShortcutLegend scopeName="speakerList" open={legendOpen} onClose={() => setLegendOpen(false)} />
       )}

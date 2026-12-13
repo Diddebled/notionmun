@@ -33,6 +33,14 @@ export default function HomePage() {
   const documents = committee?.resolutions || [];
   const attendance = stats.delegates ? Math.round(stats.present / stats.delegates * 100) : 0;
 
+  // Reset committee-specific fields without losing import/restore feedback.
+  function refreshDashboard(message = "") {
+    setNotesStatus("");
+    setError("");
+    setMessage(message);
+    refresh((n) => n + 1);
+  }
+
   async function importConference(event) {
     const file = event.target.files[0];
     event.target.value = "";
@@ -56,7 +64,7 @@ export default function HomePage() {
       if (file.size > 10 * 1024 * 1024) throw new Error("Backups are limited to 10 MB.");
       const data = JSON.parse(await file.text());
       if (!window.confirm("Replace the current workspace with this backup?")) return;
-      saveRecovery("Before restoring a backup"); restoreBackup(data); refresh((n) => n + 1); setMessage("Workspace restored.");
+      saveRecovery("Before restoring a backup"); restoreBackup(data); refreshDashboard("Workspace restored.");
     } catch (err) { setError(err.message || "This backup could not be restored."); }
   }
 
@@ -82,7 +90,7 @@ export default function HomePage() {
         <button className="primary-button" disabled={busy} onClick={() => fileInput.current.click()}><FileSpreadsheet size={16} />{busy ? "Importing..." : "Import conference"}</button>
       </section>
       <section className="session-meta-band">
-        <label>Committee<select aria-label="Active committee" value={committee?.id || ""} onChange={(event) => { ConferenceService.setActiveCommittee(event.target.value); setNotesStatus(""); refresh((n) => n + 1); }}>
+        <label>Committee<select aria-label="Active committee" value={committee?.id || ""} onChange={(event) => { ConferenceService.setActiveCommittee(event.target.value); refreshDashboard(); }}>
           {ConferenceService.getCommittees().map((item) => <option key={item.id} value={item.id}>{item.committee}</option>)}
         </select></label>
         <label className="agenda-field">On the agenda<input key={`${committee?.id}:${revision}`} aria-label="Committee agenda" defaultValue={committee?.topic || ""} placeholder="Committee agenda" onBlur={(event) => { committee.topic = event.target.value; ConferenceService.persist(); }} /></label>
@@ -123,7 +131,7 @@ export default function HomePage() {
         </aside>
       </div>
     </main>
-    {pending && <Dialog title="Choose a committee" onClose={() => setPending(null)}><p className="muted">{pending.name}</p><div className="picker-list">{Object.values(pending.committees).map((item) => <button key={item.id} onClick={() => { saveRecovery("Before importing a conference"); ConferenceService.commitConference(pending, item.id); setPending(null); refresh((n) => n + 1); setMessage('Conference imported.'); }}><span>{item.committee}</span><span>{item.delegates.length} delegates<ChevronRight size={16} /></span></button>)}</div></Dialog>}
-    {samplePicker && <Dialog title="Load sample conference" onClose={() => setSamplePicker(false)}><div className="picker-list">{['United Nations Security Council', 'SOCHUM'].map((name, index) => <button key={name} onClick={() => { if (!window.confirm('Replace the current workspace with sample data?')) return; saveRecovery("Before loading sample data"); loadSampleConference(index); setSamplePicker(false); refresh((n) => n + 1); }}><span>{name}</span><RotateCcw size={16} /></button>)}</div></Dialog>}
+    {pending && <Dialog title="Choose a committee" onClose={() => setPending(null)}><p className="muted">{pending.name}</p><div className="picker-list">{Object.values(pending.committees).map((item) => <button key={item.id} onClick={() => { saveRecovery("Before importing a conference"); ConferenceService.commitConference(pending, item.id); setPending(null); refreshDashboard('Conference imported.'); }}><span>{item.committee}</span><span>{item.delegates.length} delegates<ChevronRight size={16} /></span></button>)}</div></Dialog>}
+    {samplePicker && <Dialog title="Load sample conference" onClose={() => setSamplePicker(false)}><div className="picker-list">{['United Nations Security Council', 'SOCHUM'].map((name, index) => <button key={name} onClick={() => { if (!window.confirm('Replace the current workspace with sample data?')) return; saveRecovery("Before loading sample data"); loadSampleConference(index); setSamplePicker(false); refreshDashboard('Sample conference loaded.'); }}><span>{name}</span><RotateCcw size={16} /></button>)}</div></Dialog>}
   </div>;
 }

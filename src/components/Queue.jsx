@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState } from "react";
 import {
   Plus,
+  UsersRound,
   Trash2,
   ChevronUp,
   ChevronDown,
@@ -9,6 +10,7 @@ import {
 } from "lucide-react";
 import Flag from "./Flag";
 import { randomId } from "../utils/randomId";
+import { matchSpeakers } from "../utils/speakersQueue";
 
 const MAX_SUGGESTIONS = 6;
 
@@ -18,6 +20,8 @@ const Queue = forwardRef(function Queue({
   suggestions = [],
   selectedIndex = -1,
   onSelectIndex,
+  onPick,
+  unspokenCount,
   readOnly = false,
 }, ref) {
   const [newSpeaker, setNewSpeaker] = useState("");
@@ -31,14 +35,12 @@ const Queue = forwardRef(function Queue({
     focusAddInput: () => inputRef.current?.focus(),
   }));
 
-  // A delegate already on the queue (speaking or waiting - queue includes
-  // both) can't be queued again. Matched by country code when the candidate
-  // has one (suggestions always do), else by name, so "France" typed twice
-  // is caught even without a code.
+  // Roster ids distinguish two delegates with the same country.
   const isAlreadyQueued = useCallback(
-    ({ name, code }) =>
+    ({ id, name, code }) =>
       queue.some((speaker) =>
-        code ? speaker.countryCode === code : speaker.country.toLowerCase() === name.toLowerCase()
+        id != null ? speaker.id === id :
+          code ? speaker.countryCode === code : speaker.country.toLowerCase() === name.toLowerCase()
       ),
     [queue]
   );
@@ -46,13 +48,8 @@ const Queue = forwardRef(function Queue({
   const filtered = useMemo(() => {
     const query = newSpeaker.trim().toLowerCase();
     if (!query || suggestions.length === 0) return [];
-    return suggestions
-      .filter(
-        (s) =>
-          (s.name.toLowerCase().includes(query) ||
-            s.alias?.some((a) => a.toLowerCase().includes(query))) &&
-          !isAlreadyQueued(s)
-      )
+    return matchSpeakers(suggestions, query)
+      .filter((s) => !isAlreadyQueued(s))
       .slice(0, MAX_SUGGESTIONS);
   }, [newSpeaker, suggestions, isAlreadyQueued]);
 
@@ -61,7 +58,7 @@ const Queue = forwardRef(function Queue({
   function addSpeaker({ id = null, name, code = null }) {
     const trimmed = name.trim();
 
-    if (!trimmed || isAlreadyQueued({ name: trimmed, code })) return;
+    if (!trimmed || isAlreadyQueued({ id, name: trimmed, code })) return;
 
     setQueue([
       ...queue,
@@ -146,10 +143,15 @@ const Queue = forwardRef(function Queue({
   return (
     <div className="queue-panel flex h-full min-h-0 flex-col rounded-none border border-[var(--app-border)] bg-[var(--app-panel)] p-5 sm:p-6 lg:p-8">
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11px] uppercase tracking-[0.26em] text-[var(--app-text-muted)]">
           Up Next
         </p>
+        {onPick && !readOnly && <button className="quiet-button" onClick={onPick}
+          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") event.stopPropagation(); }}
+          title="Add available delegations that haven't spoken">
+          <UsersRound size={16} /> Not yet spoken ({unspokenCount})
+        </button>}
       </div>
 
       {!readOnly && (
@@ -157,9 +159,11 @@ const Queue = forwardRef(function Queue({
         <div className="relative flex-1">
           <input
             ref={inputRef}
+            aria-label="Search speakers"
             value={newSpeaker}
             onChange={(e) => {
               setNewSpeaker(e.target.value);
+              setInputFocused(true);
               setActiveIndex(-1);
             }}
             onFocus={() => setInputFocused(true)}
@@ -186,7 +190,7 @@ const Queue = forwardRef(function Queue({
             <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto border border-[var(--app-border)] bg-[var(--app-input)] shadow-[0_12px_30px_rgba(0,0,0,.35)]">
               {filtered.map((s, index) => (
                 <button
-                  key={s.code ?? s.name}
+                  key={s.id ?? s.code ?? s.name}
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => addSpeaker(s)}
@@ -200,10 +204,16 @@ const Queue = forwardRef(function Queue({
               ))}
             </div>
           )}
+          {inputFocused && newSpeaker.trim() && !filtered.length && (
+            <div role="status" className="absolute inset-x-0 top-full z-10 border border-[var(--app-border)] bg-[var(--app-input)] p-3 text-sm text-[var(--app-text-muted)]">
+              {matchSpeakers(suggestions, newSpeaker).length ? "Already in the queue." : "No matching delegations."}
+            </div>
+          )}
         </div>
 
         <button
           onClick={submitTyped}
+          disabled={!filtered.length}
           aria-label="Add speaker"
           title="Add speaker"
           className="rounded-none border border-[var(--app-border)] bg-[var(--app-chip)] px-4 transition hover:bg-[var(--app-chip-active)]"
