@@ -180,7 +180,7 @@ export default function SessionBoard({
           <div className="session-speaker-heading flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] uppercase tracking-[0.26em] text-[var(--app-text-muted)]">Active speech</p>
-              <h1 className="mt-3 flex items-center gap-3 text-2xl sm:text-xl sm:text-4xl font-semibold tracking-[-0.03em] text-[var(--app-text)]">
+              <h1 key={currentId} className="mt-3 flex items-center gap-3 text-2xl sm:text-xl sm:text-4xl font-semibold tracking-[-0.03em] text-[var(--app-text)]">
                 <Flag countryCode={currentSpeaker?.countryCode} className="text-xl sm:text-2xl" />
                 {currentSpeaker?.country ?? "No speaker selected"}
               </h1>

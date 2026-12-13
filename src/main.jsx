@@ -10,6 +10,7 @@ import "./index.css";
 import "./workspace.css";
 import "./notion.css";
 import "./desk.css";
+import "./motion.css";
 
 initializeWorkspace();
 initRecovery();

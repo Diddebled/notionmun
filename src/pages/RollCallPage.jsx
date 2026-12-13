@@ -181,15 +181,15 @@ export default function RollCallPage() {
         <div className="mb-4 flex flex-wrap items-center gap-5 border border-[var(--app-border)] bg-[var(--app-panel)] p-5">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-[var(--app-text-muted)]">Present</p>
-            <p className="mt-1 text-2xl font-light">{presentCount} <span className="text-sm text-[var(--app-text-faint)]">/ {rosterSize}</span></p>
+            <p key={presentCount} className="rollcall-total mt-1 text-2xl font-light">{presentCount} <span className="text-sm text-[var(--app-text-faint)]">/ {rosterSize}</span></p>
           </div>
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-[var(--app-text-muted)]">Voting</p>
-            <p className="mt-1 text-2xl font-light">{votingCount} <span className="text-sm text-[var(--app-text-faint)]">/ {rosterSize}</span></p>
+            <p key={votingCount} className="rollcall-total mt-1 text-2xl font-light">{votingCount} <span className="text-sm text-[var(--app-text-faint)]">/ {rosterSize}</span></p>
           </div>
           <div>
             <p className="text-xs uppercase text-[var(--app-text-muted)]">Absent</p>
-            <p className="mt-1 text-2xl font-light">{rosterSize - presentCount}</p>
+            <p key={rosterSize - presentCount} className="rollcall-total mt-1 text-2xl font-light">{rosterSize - presentCount}</p>
           </div>
           <div className="ml-auto"><EditHistoryControls edits={edits} subject="attendance" /></div>
         </div>

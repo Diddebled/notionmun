@@ -76,3 +76,9 @@ independently verified.
   speaker code search, and multi-step undo and redo for attendance and the
   speaker queue, including recorded speaking times.
 - Kept import and restore confirmations visible across committee changes.
+
+## 2026-12-13: Interface transitions
+
+- Added brief page, dialog, navigation and control feedback, with local cues
+  for attendance totals, speaker changes and queue positions. New effects
+  respect both the in-app and operating system reduced-motion settings.

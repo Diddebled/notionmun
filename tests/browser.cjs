@@ -10,6 +10,16 @@ async function main() {
   const browser = await chromium.launch({ headless: true, channel: 'msedge', timeout: 30000 });
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const page = await context.newPage();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const motionStyle = (selector, pseudo = null) => page.locator(selector).first().evaluate((element, part) => {
+    const style = getComputedStyle(element, part);
+    return { name: style.animationName, duration: parseFloat(style.animationDuration), transition: style.transitionDuration };
+  }, pseudo);
+  const expectBrief = async (selector, name, pseudo) => {
+    const style = await motionStyle(selector, pseudo);
+    assert.equal(style.name, name);
+    assert.ok(style.duration > 0 && style.duration <= 0.18);
+  };
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('requestfailed', (request) => console.log('REQUEST FAILED', request.url(), request.failure()));
@@ -38,6 +48,14 @@ async function main() {
     await page.getByLabel("Chair's notes").waitFor();
     assert.equal(await page.getByLabel("Chair's notes").inputValue(), 'Invite smaller delegations into the next caucus.');
     const originalState = await context.storageState();
+    await expectBrief('.workspace-home', 'nm-page');
+    await expectBrief('.notion-nav-link.active', 'nm-marker', '::after');
+    await expectBrief('.attendance-meter i', 'nm-meter');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal((await motionStyle('.workspace-home')).name, 'none');
+    assert.equal((await motionStyle('.notion-nav-link.active', '::after')).name, 'none');
+    assert.equal((await motionStyle('.primary-button')).transition, '0s');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     console.log('PASS workspace and stylesheet');
 
     await page.getByRole('link', { name: 'Open speakers list' }).click();
@@ -47,12 +65,16 @@ async function main() {
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await page.getByRole('button', { name: 'Next speaker', exact: true }).click();
     await page.getByRole('heading', { name: 'United Kingdom', exact: true }).waitFor();
+    await expectBrief('.session-speaker-heading h1', 'nm-change');
+    await expectBrief('.queue-position-number', 'nm-change');
     const picker = page.getByRole('button', { name: /Not yet spoken/ });
     const openPicker = async () => {
       await picker.click();
       await page.getByRole('dialog', { name: 'Not yet spoken' }).waitFor();
     };
     await openPicker();
+    await expectBrief('dialog[open]', 'nm-dialog');
+    await expectBrief('dialog[open]', 'nm-dim', '::backdrop');
     assert.equal(await page.getByRole('checkbox', { name: /United States/ }).count(), 0);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Undo queue change' }).click();
@@ -80,6 +102,7 @@ async function main() {
     console.log('PASS timer, next, undo, queue persistence');
 
     await go('/rollcall');
+    await expectBrief('.rollcall-total', 'nm-change');
     const search = page.getByLabel('Search roster');
     const filter = page.getByLabel('Filter attendance');
     const rows = page.locator('.delegate-roster-row');
@@ -150,6 +173,14 @@ async function main() {
     assert.equal(await page.locator('html').getAttribute('data-app-theme'), 'dark');
     await page.getByRole('switch', { name: 'Reduced motion', exact: true }).click();
     assert.equal(await page.locator('html').getAttribute('data-app-reduced-motion'), 'true');
+    assert.equal((await motionStyle('.notion-nav-link.active', '::after')).name, 'none');
+    await page.keyboard.press('Control+k');
+    await page.getByRole('dialog', { name: 'Quick find' }).waitFor();
+    assert.equal((await motionStyle('dialog[open]')).name, 'none');
+    assert.equal((await motionStyle('dialog[open]', '::backdrop')).name, 'none');
+    await page.keyboard.press('Escape');
+    await page.getByRole('switch', { name: 'Reduced motion', exact: true }).click();
+    console.log('PASS short transitions and browser/app reduced motion');
     await page.getByRole('button', { name: 'White', exact: true }).click();
     console.log('PASS themes and reduced motion');
 

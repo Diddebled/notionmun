@@ -187,7 +187,7 @@ const Queue = forwardRef(function Queue({
           />
 
           {inputFocused && filtered.length > 0 && (
-            <div className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto border border-[var(--app-border)] bg-[var(--app-input)] shadow-[0_12px_30px_rgba(0,0,0,.35)]">
+            <div className="queue-suggestions absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto border border-[var(--app-border)] bg-[var(--app-input)] shadow-[0_12px_30px_rgba(0,0,0,.35)]">
               {filtered.map((s, index) => (
                 <button
                   key={s.id ?? s.code ?? s.name}
@@ -242,7 +242,7 @@ const Queue = forwardRef(function Queue({
             <div className="queue-entry-heading flex items-center justify-between">
 
               <div className="flex items-center gap-4">
-                <span className="font-mono text-xs text-[var(--app-text-muted)]">
+                <span key={index} className="queue-position-number font-mono text-xs text-[var(--app-text-muted)]">
                   {String(index + 1).padStart(2, "0")}
                 </span>
 

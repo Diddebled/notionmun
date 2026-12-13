@@ -24,7 +24,7 @@ export default function ShortcutLegend({ scopeName, open, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--app-overlay)] p-6" onClick={onClose}>
       <div
-        className="w-full max-w-md border border-[var(--app-border)] bg-[var(--app-panel)] p-6"
+        className="shortcut-sheet w-full max-w-md border border-[var(--app-border)] bg-[var(--app-panel)] p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between">

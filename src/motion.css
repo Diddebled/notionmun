@@ -1,0 +1,99 @@
+/* A single short beat for feedback, with a slightly softer arrival for new content. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .app-shell {
+    --motion-quick: 110ms;
+    --motion-enter: 165ms;
+    --motion-ease: cubic-bezier(.2, .75, .25, 1);
+  }
+
+  /* Opacity only: moving a route would reposition its fixed overlays. */
+  .notion-main > .app-shell:not(.loading-state) {
+    animation: nm-page var(--motion-enter) ease-out;
+  }
+
+  .workspace-dialog[open], .shortcut-sheet {
+    animation: nm-dialog var(--motion-enter) var(--motion-ease);
+  }
+
+  html:not([data-app-reduced-motion="true"]) .workspace-dialog[open]::backdrop {
+    animation: nm-dim 140ms ease-out;
+  }
+
+  .notion-layout :is(.notice, .notes-save-state svg, .speaker-options label > span, .queue-suggestions) {
+    animation: nm-arrive var(--motion-quick) var(--motion-ease);
+  }
+
+  .notion-layout :is(.notion-nav-link, .sidebar-find, .working-docket a, .desk-quick-actions a,
+    .floor-open-button, .queue-heading a, .desk-section-heading a, .desk-tabs button,
+    .command-results button, .picker-list button, .speaker-options label, .attendance-toggle button,
+    .queue-entry-actions button, .desk-committee-list button, .desk-form :is(input, textarea, select),
+    .desk-wide-input, .desk-search input, .rollcall-tools label, .speaker-search) {
+    transition-property: background-color, border-color, color, box-shadow;
+    transition-duration: var(--motion-quick);
+    transition-timing-function: ease-out;
+  }
+
+  .notion-layout :is(.primary-button, .quiet-button, .icon-button, .timer-controls button) {
+    transition: translate var(--motion-quick) var(--motion-ease), background-color var(--motion-quick),
+      color var(--motion-quick), border-color var(--motion-quick), opacity var(--motion-quick);
+  }
+
+  html:not([data-app-reduced-motion="true"]) .notion-layout :is(.primary-button, .quiet-button, .icon-button, .timer-controls button):not(:disabled):active {
+    translate: 0 1px;
+    transition-duration: 65ms;
+  }
+
+  .notion-layout :is(.notion-nav-link, .floor-open-button, .working-docket a, .queue-heading a) > svg:last-of-type {
+    transition: translate 140ms var(--motion-ease);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-app-reduced-motion="true"]) :is(.floor-open-button, .working-docket a, .queue-heading a):hover > svg:last-child {
+      translate: 3px 0;
+    }
+    html:not([data-app-reduced-motion="true"]) .notion-nav-link:not(.active):hover > svg {
+      translate: 2px 0;
+    }
+  }
+
+  html:not([data-app-reduced-motion="true"]) .notion-nav-link.active::after {
+    animation: nm-marker 150ms cubic-bezier(.2, .75, .25, 1);
+  }
+
+  .attendance-meter i {
+    transform-origin: left;
+    animation: nm-meter var(--motion-enter) var(--motion-ease);
+    transition: width var(--motion-enter) var(--motion-ease);
+  }
+
+  .rollcall-total, .session-speaker-heading h1, .queue-position-number {
+    animation: nm-change var(--motion-enter) var(--motion-ease);
+  }
+
+  .session-page .queue-entry {
+    animation: nm-arrive 140ms var(--motion-ease);
+  }
+}
+
+.sidebar-find:hover, .rollcall-tools label:focus-within {
+  border-color: var(--app-border-focus);
+  color: var(--accent);
+}
+
+.rollcall-total { font-variant-numeric: tabular-nums; }
+
+@keyframes nm-page { from { opacity: .78; } }
+@keyframes nm-dim { from { opacity: 0; } }
+@keyframes nm-dialog { from { opacity: .35; transform: translateY(5px) scale(.993); } }
+@keyframes nm-arrive { from { opacity: .5; translate: 0 3px; } }
+@keyframes nm-change { from { color: var(--accent); translate: 0 2px; } }
+@keyframes nm-marker { from { opacity: .2; scale: .5; } }
+@keyframes nm-meter { from { transform: scaleX(.65); } }
+
+/* Also cover existing utility transitions and the timer's inline reset style. */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell, .app-shell *, .app-shell *::before, .app-shell *::after, .workspace-dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}
