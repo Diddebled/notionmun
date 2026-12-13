@@ -13,12 +13,14 @@ async function main() {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const motionStyle = (selector, pseudo = null) => page.locator(selector).first().evaluate((element, part) => {
     const style = getComputedStyle(element, part);
-    return { name: style.animationName, duration: parseFloat(style.animationDuration), transition: style.transitionDuration };
+    return { name: style.animationName, duration: parseFloat(style.animationDuration),
+      delay: parseFloat(style.animationDelay), transition: style.transitionDuration, translate: style.translate };
   }, pseudo);
   const expectBrief = async (selector, name, pseudo) => {
     const style = await motionStyle(selector, pseudo);
     assert.equal(style.name, name);
-    assert.ok(style.duration > 0 && style.duration <= 0.18);
+    assert.ok(style.duration >= 0.2 && style.duration <= 0.3, `${name}: ${style.duration}s`);
+    assert.ok(style.duration + style.delay <= 0.34);
   };
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -49,9 +51,18 @@ async function main() {
     assert.equal(await page.getByLabel("Chair's notes").inputValue(), 'Invite smaller delegations into the next caucus.');
     const originalState = await context.storageState();
     await expectBrief('.workspace-home', 'nm-page');
+    await expectBrief('.committee-heading', 'nm-rise');
+    await expectBrief('.overview-metrics', 'nm-rise');
+    await expectBrief('.notion-desk-grid', 'nm-rise');
+    assert.equal((await motionStyle('.notion-desk-grid')).delay, 0.07);
     await expectBrief('.notion-nav-link.active', 'nm-marker', '::after');
     await expectBrief('.attendance-meter i', 'nm-meter');
+    const navIcon = '.notion-nav-link:not(.active) > svg';
+    await page.locator('.notion-nav-link:not(.active)').first().hover();
+    await page.waitForFunction((selector) => getComputedStyle(document.querySelector(selector)).translate === '5px', navIcon);
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal((await motionStyle(navIcon)).translate, 'none');
+    assert.equal((await motionStyle('.notion-desk-grid')).name, 'none');
     assert.equal((await motionStyle('.workspace-home')).name, 'none');
     assert.equal((await motionStyle('.notion-nav-link.active', '::after')).name, 'none');
     assert.equal((await motionStyle('.primary-button')).transition, '0s');
@@ -65,7 +76,8 @@ async function main() {
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await page.getByRole('button', { name: 'Next speaker', exact: true }).click();
     await page.getByRole('heading', { name: 'United Kingdom', exact: true }).waitFor();
-    await expectBrief('.session-speaker-heading h1', 'nm-change');
+    await expectBrief('.session-speaker-heading h1', 'nm-speaker');
+    assert.equal((await motionStyle('.speech-timer')).name, 'none');
     await expectBrief('.queue-position-number', 'nm-change');
     const picker = page.getByRole('button', { name: /Not yet spoken/ });
     const openPicker = async () => {
@@ -173,6 +185,8 @@ async function main() {
     assert.equal(await page.locator('html').getAttribute('data-app-theme'), 'dark');
     await page.getByRole('switch', { name: 'Reduced motion', exact: true }).click();
     assert.equal(await page.locator('html').getAttribute('data-app-reduced-motion'), 'true');
+    await page.locator('.notion-nav-link:not(.active)').first().hover();
+    assert.equal((await motionStyle(navIcon)).translate, 'none');
     assert.equal((await motionStyle('.notion-nav-link.active', '::after')).name, 'none');
     await page.keyboard.press('Control+k');
     await page.getByRole('dialog', { name: 'Quick find' }).waitFor();

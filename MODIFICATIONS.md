@@ -82,3 +82,9 @@ independently verified.
 - Added brief page, dialog, navigation and control feedback, with local cues
   for attendance totals, speaker changes and queue positions. New effects
   respect both the in-app and operating system reduced-motion settings.
+
+## 2026-12-13: Motion tuning
+
+- Made page, dialog and speaker transitions more visible. Added a short
+  dashboard sequence and stronger pointer feedback while preserving reduced
+  motion and keeping the timer independent.
