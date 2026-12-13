@@ -8,7 +8,7 @@
 
   /* Opacity only: moving a route would reposition its fixed overlays. */
   .notion-main > .app-shell:not(.loading-state) {
-    animation: nm-page var(--motion-enter) ease-out;
+    animation: nm-page 160ms ease-out;
   }
 
   .workspace-home :is(.committee-heading, .overview-metrics, .notion-desk-grid),
@@ -80,7 +80,7 @@
     transition: width var(--motion-enter) var(--motion-ease);
   }
 
-  .rollcall-total, .queue-position-number {
+  .rollcall-total {
     animation: nm-change var(--motion-enter) var(--motion-ease);
   }
 
@@ -89,7 +89,7 @@
   }
 
   .session-page .queue-entry {
-    animation: nm-arrive 220ms var(--motion-ease);
+    animation: nm-arrive 180ms var(--motion-ease);
   }
 }
 
@@ -98,9 +98,12 @@
   color: var(--accent);
 }
 
+.queue-list { overflow-anchor: none; isolation: isolate; }
+.queue-entry { position: relative; }
+.queue-entry:focus-within { z-index: 1; }
 .rollcall-total { font-variant-numeric: tabular-nums; }
 
-@keyframes nm-page { from { opacity: .45; } }
+@keyframes nm-page { from { opacity: .72; } }
 @keyframes nm-rise { from { opacity: .55; translate: 0 12px; } }
 @keyframes nm-dim { from { opacity: 0; } }
 @keyframes nm-dialog { from { opacity: .15; transform: translateY(16px) scale(.965); } }

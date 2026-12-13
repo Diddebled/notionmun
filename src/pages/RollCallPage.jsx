@@ -12,7 +12,7 @@ import ShortcutLegend from "../components/ShortcutLegend";
 import ConferenceService from "../services/ConferenceService";
 import { useDaisShortcuts } from "../hooks/useDaisShortcuts";
 import { attendanceChanges, attendanceTarget, getDelegateState } from "../utils/attendance";
-import useCloudAttendance from "../hooks/useCloudAttendance";
+import { useCloudAttendance } from "../chairCloud";
 import useWorkspace from "../hooks/useWorkspace";
 
 const STATES = [

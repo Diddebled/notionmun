@@ -9,6 +9,7 @@ import {
   ChevronsDown,
 } from "lucide-react";
 import Flag from "./Flag";
+import QueueList from "./QueueList";
 import { randomId } from "../utils/randomId";
 import { matchSpeakers } from "../utils/speakersQueue";
 
@@ -223,7 +224,7 @@ const Queue = forwardRef(function Queue({
       </div>
       )}
 
-      <div className="mt-6 min-h-0 flex-1 overflow-y-auto space-y-3 pr-1">
+      <QueueList queue={queue}>
 
         {queue.length === 0 && (
           <div className="border border-dashed border-[var(--app-border)] py-10 text-center text-sm text-[var(--app-text-faint)]">
@@ -235,14 +236,14 @@ const Queue = forwardRef(function Queue({
           <div
             key={speaker.id}
             onClick={readOnly ? undefined : () => onSelectIndex?.(index)}
-            className={`queue-entry group border-b px-2 py-4 transition ${readOnly ? "" : "hover:bg-[var(--app-chip-active)]"} ${
+            className={`queue-entry group border-b px-2 py-4 transition-colors ${readOnly ? "" : "hover:bg-[var(--app-chip-active)]"} ${
               index === selectedIndex ? "border-[var(--app-border-active)] bg-[var(--app-chip-active)]" : "border-[var(--app-border)] bg-[var(--app-chip)]"
             }`}
           >
             <div className="queue-entry-heading flex items-center justify-between">
 
               <div className="flex items-center gap-4">
-                <span key={index} className="queue-position-number font-mono text-xs text-[var(--app-text-muted)]">
+                <span className="queue-position-number font-mono text-xs text-[var(--app-text-muted)]">
                   {String(index + 1).padStart(2, "0")}
                 </span>
 
@@ -307,7 +308,7 @@ const Queue = forwardRef(function Queue({
           </div>
         ))}
 
-      </div>
+      </QueueList>
 
     </div>
   );

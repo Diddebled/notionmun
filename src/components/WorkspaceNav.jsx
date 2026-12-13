@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { ArrowUpRight, Menu, Search, Sprout } from "lucide-react";
 import Logo from "./Logo";
@@ -6,19 +6,25 @@ import Dialog from "./Dialog";
 import { WORKSPACE_PAGES, WORKSPACE_TOOLS } from "../navigation";
 import { BRAND } from "../brand";
 import WorkspaceStatus from "./WorkspaceStatus";
+import { preloadPage, warmChairPages } from "../pageLoaders";
+
+function preloadOnIntent(to) {
+  const preload = () => preloadPage(to);
+  return { onPointerEnter: preload, onFocus: preload, onPointerDown: preload };
+}
 
 function Navigation({ onNavigate }) {
   return <>
     <span className="nav-section-label">Committee</span>
     <nav aria-label="Committee navigation">
-      {WORKSPACE_PAGES.map(({ to, label, Icon }) => <NavLink key={to} to={to} end onClick={onNavigate}
+      {WORKSPACE_PAGES.map(({ to, label, Icon }) => <NavLink key={to} to={to} end onClick={onNavigate} {...preloadOnIntent(to)}
         className={({ isActive }) => `notion-nav-link ${isActive ? 'active' : ''}`}>
         <Icon size={18} strokeWidth={1.7} /><span>{label}</span>
       </NavLink>)}
     </nav>
     <span className="nav-section-label tools-label">Workspace</span>
     <nav aria-label="Workspace tools">
-      {WORKSPACE_TOOLS.map(({ to, label, Icon }) => <NavLink key={to} to={to} onClick={onNavigate}
+      {WORKSPACE_TOOLS.map(({ to, label, Icon }) => <NavLink key={to} to={to} onClick={onNavigate} {...preloadOnIntent(to)}
         className={({ isActive }) => `notion-nav-link ${isActive ? 'active' : ''}`}>
         <Icon size={18} strokeWidth={1.7} /><span>{label}</span>
       </NavLink>)}
@@ -29,6 +35,10 @@ function Navigation({ onNavigate }) {
 export default function WorkspaceNav() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const chairView = !pathname.startsWith("/s/");
+  useEffect(() => {
+    if (chairView) return warmChairPages();
+  }, [chairView]);
   const page = [...WORKSPACE_PAGES, ...WORKSPACE_TOOLS].find((item) => item.to === pathname);
   return <>
     <aside className="notion-sidebar">

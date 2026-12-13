@@ -88,3 +88,10 @@ independently verified.
 - Made page, dialog and speaker transitions more visible. Added a short
   dashboard sequence and stronger pointer feedback while preserving reduced
   motion and keeping the timer independent.
+
+## 2026-12-13: Speaker queue and page switching
+
+- Animated keyed speaker rows across reordering, advancing and undo without
+  delaying timer changes. Reduced-motion preferences skip the movement.
+- Warmed commonly used chair screens during idle time and other tools on
+  navigation intent. Local chair screens no longer need the cloud SDK.

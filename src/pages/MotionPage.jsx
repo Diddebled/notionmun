@@ -11,7 +11,7 @@ import ShortcutLegend from "../components/ShortcutLegend";
 import { formatMotionSummary } from "../utils/motionSummary";
 import { buildInitialGroups, adjustVoteGroups, restoreMotionWork, toggleAbstainGroups } from "../utils/voteGroups";
 import ConferenceService from "../services/ConferenceService";
-import LiveSessionService from "../services/LiveSessionService";
+import { LiveSessionService } from "../chairCloud";
 import { getMotions, canonicalLabel } from "../motionPresets";
 import { getMotionInputMode } from "../motionInputMode";
 import { useDaisShortcuts } from "../hooks/useDaisShortcuts";

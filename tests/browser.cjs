@@ -19,7 +19,7 @@ async function main() {
   const expectBrief = async (selector, name, pseudo) => {
     const style = await motionStyle(selector, pseudo);
     assert.equal(style.name, name);
-    assert.ok(style.duration >= 0.2 && style.duration <= 0.3, `${name}: ${style.duration}s`);
+    assert.ok(style.duration >= 0.15 && style.duration <= 0.3, `${name}: ${style.duration}s`);
     assert.ok(style.duration + style.delay <= 0.34);
   };
   const errors = [];
@@ -69,16 +69,57 @@ async function main() {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     console.log('PASS workspace and stylesheet');
 
+    await page.waitForFunction(() => ['SessionPage', 'RollCallPage', 'MotionPage', 'GeneralVotingPage'].every(
+      (name) => performance.getEntriesByType('resource').some((entry) => entry.name.includes('/' + name))
+    ));
+    await page.evaluate(() => {
+      window.loadingFlashes = 0;
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node.classList?.contains('loading-state')) window.loadingFlashes++;
+          }
+        }
+      }).observe(document.querySelector('.notion-main'), { childList: true, subtree: true });
+    });
     await page.getByRole('link', { name: 'Open speakers list' }).click();
     await page.getByRole('heading', { name: 'United States', exact: true }).waitFor();
+    const queue = page.locator('.queue-list .queue-entry');
+    const sampleMoves = () => page.evaluate(() => Array.from(document.querySelectorAll('.queue-list .queue-entry'))
+      .flatMap((row) => row.getAnimations().filter((a) => a.id === 'queue-move')
+        .map((a) => a.effect.getKeyframes()[0].transform)));
+    await queue.nth(2).getByTitle('Move up', { exact: true }).click();
+    const swap = await sampleMoves();
+    assert.ok(swap.some((s) => s.startsWith('translateY(-')) && swap.some((s) => /^translateY\(\d/.test(s)));
+    assert.match(await queue.nth(1).innerText(), /France/);
+    await page.keyboard.press('Control+z');
+    assert.match(await queue.nth(1).innerText(), /United Kingdom/);
+    await queue.nth(1).getByTitle('Move to bottom', { exact: true }).click();
+    assert.match(await queue.last().innerText(), /United Kingdom/);
+    assert.ok((await sampleMoves()).length > 0);
+    await page.keyboard.press('Control+z');
+    assert.match(await queue.nth(1).innerText(), /United Kingdom/);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await queue.nth(2).getByTitle('Move to top', { exact: true }).click();
+    assert.deepEqual(await sampleMoves(), []);
+    await page.getByRole('heading', { name: 'France', exact: true }).waitFor();
+    await page.keyboard.press('Control+z');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.getByRole('link', { name: 'Attendance', exact: true }).click();
+    await page.getByLabel('Search roster').waitFor();
+    await page.getByRole('link', { name: 'The floor', exact: true }).click();
+    await page.getByRole('heading', { name: 'United States', exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.loadingFlashes), 0);
+    console.log('PASS warm chair routes, queue motion, interruption and reduced motion');
     await page.getByRole('button', { name: 'Start', exact: true }).click();
     await page.waitForTimeout(1300);
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await page.getByRole('button', { name: 'Next speaker', exact: true }).click();
+    assert.ok((await sampleMoves()).length > 0);
     await page.getByRole('heading', { name: 'United Kingdom', exact: true }).waitFor();
     await expectBrief('.session-speaker-heading h1', 'nm-speaker');
     assert.equal((await motionStyle('.speech-timer')).name, 'none');
-    await expectBrief('.queue-position-number', 'nm-change');
+    await page.locator('.queue-exit').waitFor({ state: 'detached' });
     const picker = page.getByRole('button', { name: /Not yet spoken/ });
     const openPicker = async () => {
       await picker.click();
@@ -98,7 +139,6 @@ async function main() {
     await page.getByLabel('Search unspoken delegations').fill('IND');
     await page.getByRole('checkbox', { name: /India/ }).check();
     await page.getByRole('button', { name: 'Add to queue (2)' }).click();
-    const queue = page.locator('.queue-entry');
     assert.match(await queue.nth(-2).innerText(), /Japan/);
     assert.match(await queue.last().innerText(), /India/);
     await page.getByRole('button', { name: 'Undo queue change' }).click();

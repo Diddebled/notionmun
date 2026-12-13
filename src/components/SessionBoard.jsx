@@ -6,7 +6,7 @@ import Flag from "./Flag";
 import AppTopBar from "./AppTopBar";
 import ShortcutLegend from "./ShortcutLegend";
 import ConferenceService from "../services/ConferenceService";
-import LiveSessionService from "../services/LiveSessionService";
+import { LiveSessionService } from "../chairCloud";
 import { useDaisShortcuts } from "../hooks/useDaisShortcuts";
 import EditHistoryControls from "./EditHistoryControls";
 import useEditHistory from "../hooks/useEditHistory";
