@@ -27,6 +27,7 @@ function sanitizeSecondsInput(value) {
 
 const Timer = forwardRef(function Timer({
   initialTime = 72,
+  initialSpeech = null,
   onComplete = () => {},
   onNext = () => {},
   onAnchorChange = () => {},
@@ -34,10 +35,10 @@ const Timer = forwardRef(function Timer({
   showNext = false,
   nextDisabled = false,
 }, ref) {
-  const [seconds, setSeconds] = useState(initialTime);
+  const [seconds, setSeconds] = useState(() => Math.ceil(initialSpeech?.value ?? initialTime));
   const [maxTime, setMaxTime] = useState(initialTime);
   const [running, setRunning] = useState(false);
-  const [overtime, setOvertime] = useState(false);
+  const [overtime, setOvertime] = useState(() => initialSpeech?.value <= 0);
   const [editing, setEditing] = useState(false);
   const [editMinutes, setEditMinutes] = useState("");
   const [editSeconds, setEditSeconds] = useState("");
@@ -62,7 +63,7 @@ const Timer = forwardRef(function Timer({
   // Time actually spoken, reported on "next" - the countdown can't answer
   // that once +15s/-15s or an edit has moved it.
   const speechClockRef = useRef(null);
-  if (speechClockRef.current === null) speechClockRef.current = createSpeechClock();
+  if (speechClockRef.current === null) speechClockRef.current = createSpeechClock(initialSpeech?.elapsed);
 
   useEffect(() => {
     if (running) speechClockRef.current.start(Date.now());
@@ -86,14 +87,24 @@ const Timer = forwardRef(function Timer({
   // it (see countdown.js), never the rounded per-second display, which used
   // to add a frame back every second.
   const countdownRef = useRef(null);
-  if (countdownRef.current === null) countdownRef.current = createCountdown(initialTime);
+  if (countdownRef.current === null) countdownRef.current = createCountdown(initialSpeech?.value ?? initialTime);
   const timerStateRef = useRef({ maxTime, overtime });
   timerStateRef.current = { maxTime, overtime };
-  useEffect(() => () => {
-    const time = Date.now();
-    countdownRef.current.pause(time);
-    speechClockRef.current.pause(time);
-    onAnchorChangeRef.current({ ...countdownRef.current.anchor(), ...timerStateRef.current, running: false });
+  useEffect(() => {
+    const savePaused = () => {
+      const time = Date.now();
+      countdownRef.current.pause(time);
+      speechClockRef.current.pause(time);
+      onAnchorChangeRef.current({ ...countdownRef.current.anchor(), ...timerStateRef.current, running: false },
+        speechClockRef.current.elapsed(time));
+    };
+    savePaused();
+    const onHide = () => { savePaused(); setRunning(false); };
+    window.addEventListener("pagehide", onHide);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      savePaused();
+    };
   }, []);
 
   // Publishes an anchor to the caller (SessionBoard forwards this to
@@ -109,7 +120,7 @@ const Timer = forwardRef(function Timer({
       maxTime: overrides.maxTime ?? maxTime,
       running: overrides.running ?? running,
       overtime: overrides.overtime ?? overtime,
-    });
+    }, speechClockRef.current.elapsed(Date.now()));
   };
 
   const publishAnchor = (value, overrides = {}) => {
@@ -188,15 +199,24 @@ const Timer = forwardRef(function Timer({
   // Double-clicking the ring resets by default (SessionBoard's per-speaker
   // timer) - `editable` swaps that for typing a new time directly in place
   // (TimerPage) instead.
-  const reset = () => {
+  function restoreSpeech(snapshot) {
+    const value = snapshot?.value ?? initialTime;
+    const expired = value <= 0;
     countdownRef.current.pause(Date.now());
     setRunning(false);
-    setSeconds(initialTime);
+    setSeconds(Math.ceil(value));
     setMaxTime(initialTime);
-    setOvertime(false);
-    speechClockRef.current.reset();
-    publishAnchor(initialTime, { maxTime: initialTime, running: false, overtime: false });
-  };
+    setOvertime(expired);
+    speechClockRef.current = createSpeechClock(snapshot?.elapsed);
+    publishAnchor(value, { maxTime: initialTime, running: false, overtime: expired });
+  }
+
+  const reset = () => restoreSpeech(null);
+
+  function snapshot() {
+    const now = Date.now();
+    return { value: countdownRef.current.remaining(now), elapsed: speechClockRef.current.elapsed(now) };
+  }
 
   function startEditing() {
     const clamped = Math.max(seconds, 0);
@@ -239,9 +259,10 @@ const Timer = forwardRef(function Timer({
   }
 
   const nextSpeaker = () => {
-    const elapsed = speechClockRef.current.elapsed(Date.now());
+    if (nextDisabled) return;
+    const previous = snapshot();
     reset();
-    onNext(elapsed);
+    onNext(previous.elapsed, previous);
   };
 
   const start = () => {
@@ -267,11 +288,14 @@ const Timer = forwardRef(function Timer({
     toggleRunning,
     start,
     reset,
+    snapshot,
+    restoreSpeech,
     triggerNext: nextSpeaker,
   }));
 
+  const warning = showNext && !overtime && seconds > 0 && seconds <= 15;
   return (
-    <div className="speech-timer flex flex-col items-center gap-12">
+    <div className="speech-timer flex flex-col items-center gap-12" data-warning={warning || undefined}>
       <div
         onDoubleClick={editable ? startEditing : reset}
         className="relative flex h-56 w-56 select-none items-center justify-center sm:h-72 sm:w-72 lg:h-80 lg:w-80"
@@ -295,7 +319,7 @@ const Timer = forwardRef(function Timer({
             cy="160"
             r={radius}
             fill="none"
-            stroke={overtime ? "var(--danger)" : "var(--timer-remaining)"}
+            stroke={overtime ? "var(--danger)" : warning ? "var(--notion-coral)" : "var(--timer-remaining)"}
             strokeWidth="4"
             strokeLinecap="round"
             strokeDasharray={circumference}
@@ -344,7 +368,7 @@ const Timer = forwardRef(function Timer({
           )}
 
           <div className="mt-2 text-[10px] uppercase tracking-[0.25em] text-[var(--app-text-faint)]">
-            {editing ? "Type a time" : overtime ? "Overtime" : "Remaining"}
+            {editing ? "Type a time" : overtime ? "Overtime" : warning ? "Final 15 seconds" : "Remaining"}
           </div>
         </div>
       </div>

@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import SessionBoard from "../components/SessionBoard";
 import NoCommitteeModal from "../components/NoCommitteeModal";
 import ConferenceService from "../services/ConferenceService";
-import { toWholeSeconds } from "../utils/duration";
+import { floorTiming, restoreFloor } from "../utils/floorClock";
 import { countryAliases, initialSpeakersQueue, restoreSavedSession, shortCountryName } from "../utils/speakersQueue";
 import { speakersKey } from "../committeeCaches";
 import { dais } from "../utils/storage";
@@ -59,9 +59,7 @@ export default function SessionPage() {
   const motion = ConferenceService.getActiveMotion();
   const activeMotion = motion?.motion ?? "General Speakers List";
 
-  // A passed motion's speaking time drives the timer, falling back to its
-  // total time and then SessionBoard's default.
-  const speechLength = toWholeSeconds(motion?.speakingTime) ?? toWholeSeconds(motion?.totalTime) ?? 90;
+  const timing = floorTiming(motion);
 
   // A fresh seed from MotionPage (a new speakers' list or a passed motion's
   // mover) replaces the saved queue; otherwise the saved one comes back, so
@@ -69,6 +67,8 @@ export default function SessionPage() {
   const saved = seed ? null : loadSavedSession(committee);
   const initialQueue = seed ? initialSpeakersQueue(committee.delegates, seed) : saved.queue;
   const initialHistory = saved?.history ?? [];
+  const live = seed ? null : dais.getJSON(`notionmun-presenter-${committee.id}`);
+  const initialFloor = restoreFloor(live, timing, initialQueue[0]?.id);
 
   return (
     <div className="app-shell session-page overflow-hidden bg-[var(--app-bg)] text-[var(--app-text)]">
@@ -77,7 +77,9 @@ export default function SessionPage() {
           contentClassName="px-4 py-6 sm:px-6 sm:py-8 lg:px-8 xl:px-10"
           committeeLabel={committee?.committee ?? committee?.id ?? "No committee loaded"}
           activeMotion={activeMotion}
-          speechLength={speechLength}
+          speechLength={timing.speechLength}
+          floorId={timing.floorId}
+          initialFloor={initialFloor}
           suggestions={suggestions}
           initialQueue={initialQueue}
           initialHistory={initialHistory}

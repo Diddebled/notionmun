@@ -11,6 +11,7 @@ import { useDaisShortcuts } from "../hooks/useDaisShortcuts";
 import EditHistoryControls from "./EditHistoryControls";
 import useEditHistory from "../hooks/useEditHistory";
 import SpeakerPicker from "./SpeakerPicker";
+import FloorTools from "./FloorTools";
 import { unspokenOptions } from "../utils/speakersQueue";
 import { publicPresenterState } from "../services/desk";
 
@@ -24,6 +25,8 @@ export default function SessionBoard({
   initialHistory = [],
   onSessionChange,
   speechLength = 72,
+  floorId,
+  initialFloor,
   activeMotion,
   suggestions = [],
   linked = true,
@@ -50,8 +53,12 @@ export default function SessionBoard({
   const timerRef = useRef(null);
   const queueRef = useRef(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [tool, setTool] = useState(null);
+  const [speechAnchor, setSpeechAnchor] = useState(null);
+  const restoreRef = useRef(null);
   const options = unspokenOptions(suggestions, queue);
   const edits = useEditHistory((snapshot) => {
+    if (snapshot.queue[0]?.id !== currentSpeaker?.id) restoreRef.current = snapshot.timer ?? null;
     if (snapshot.speech) ConferenceService.restoreSpeaking(snapshot.speech.id, snapshot.speech);
     setQueue(snapshot.queue);
     setHistory(snapshot.history);
@@ -59,7 +66,8 @@ export default function SessionBoard({
   });
 
   function changeQueue(next, selection = selectedId) {
-    edits.record({ queue, history, selectedId }, { queue: next, history, selectedId: selection });
+    const timer = next[0]?.id === currentSpeaker?.id ? null : timerRef.current?.snapshot();
+    edits.record({ queue, history, selectedId, timer }, { queue: next, history, selectedId: selection });
     setQueue(next);
     setSelectedId(selection);
   }
@@ -78,15 +86,14 @@ export default function SessionBoard({
       return queue[next]?.id ?? null;
     });
 
-  // A new speaker at the front, by any route other than Next (remove, move,
-  // undo), gets a fresh timer, so one delegate's time is never credited to
-  // the next.
+  // A new speaker gets a fresh clock unless undo restores their own speech.
   const currentId = currentSpeaker?.id ?? null;
   const previousSpeakerRef = useRef(currentId);
   useEffect(() => {
     if (previousSpeakerRef.current === currentId) return;
     previousSpeakerRef.current = currentId;
-    timerRef.current?.reset();
+    timerRef.current?.restoreSpeech(restoreRef.current);
+    restoreRef.current = null;
   }, [currentId]);
 
   const onSessionChangeRef = useRef(onSessionChange);
@@ -110,7 +117,7 @@ export default function SessionBoard({
   // The one function both the mouse "Next" button and the keyboard shortcut
   // (via Timer's triggerNext) funnel through, so snapshotting here covers
   // undo for both.
-  const nextSpeaker = (elapsedSeconds = 0) => {
+  const nextSpeaker = (elapsedSeconds = 0, timer) => {
     if (queue.length === 0) return;
 
     // The speaker's prior record rides along so undo also un-counts the speech.
@@ -121,7 +128,7 @@ export default function SessionBoard({
       speakingTime: delegate.speakingTime,
     };
 
-    const before = { queue, history, selectedId, speech: speechRecord() };
+    const before = { queue, history, selectedId, speech: speechRecord(), timer };
     ConferenceService.markSpoken(queue[0].id, Math.round(elapsedSeconds));
     const next = queue.slice(1);
     const spoken = [...history, queue[0]];
@@ -161,7 +168,7 @@ export default function SessionBoard({
       "global.viewMotions": () => navigate("/motion"),
       "global.viewGeneralVoting": () => navigate("/vote"),
     },
-    { active: linked && !pickerOpen }
+    { active: linked && !pickerOpen && !tool }
   );
 
   const estimatedMinutes = Math.ceil((queue.length * speechLength) / 60);
@@ -189,15 +196,25 @@ export default function SessionBoard({
               <EditHistoryControls edits={edits} subject="queue" /></div>
           </div>
 
+          {linked && initialFloor && <FloorTools
+            committeeId={presenterCommitteeId} floorId={floorId} initialCaucus={initialFloor.caucus}
+            speechAnchor={speechAnchor} speechLength={speechLength} speaker={currentSpeaker}
+            queueSize={queue.length} tool={tool} setTool={setTool}
+          />}
+
           <div className="flex flex-1 flex-col items-center justify-center gap-12">
             <Timer
               ref={timerRef}
               initialTime={speechLength}
+              initialSpeech={initialFloor?.speech}
               onNext={nextSpeaker}
               showNext
               nextDisabled={!currentSpeaker}
-              onAnchorChange={(anchor) => {
-                if (linked) publicPresenterState(presenterCommitteeId, { timer: anchor });
+              onAnchorChange={(anchor, elapsed) => {
+                if (linked) {
+                  setSpeechAnchor(anchor);
+                  publicPresenterState(presenterCommitteeId, { timer: { ...anchor, elapsed, speakerId: currentId, floorId } });
+                }
                 if (liveSessionId) LiveSessionService.publishTimerAnchor(liveSessionId, anchor);
               }}
             />

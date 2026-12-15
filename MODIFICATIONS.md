@@ -95,3 +95,12 @@ independently verified.
   delaying timer changes. Reduced-motion preferences skip the movement.
 - Warmed commonly used chair screens during idle time and other tools on
   navigation intent. Local chair screens no longer need the cloud SDK.
+
+## 2026-12-15
+
+- Added an independent caucus clock, remaining speech capacity, queue overrun
+  warnings and a second countdown on the room display.
+- Restored paused speech time and actual speaking duration on return to the floor
+  and when undoing an advance. Added a final 15-second visual cue.
+- Connected the floor to the committee notebook with timestamped speaker labels.
+  Notes stay off the presenter view and live broadcast.

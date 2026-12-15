@@ -1,0 +1,47 @@
+.floor-tools, .floor-clock, .floor-clock-actions, .floor-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.floor-tools {
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-block: 1px solid var(--app-border);
+}
+.floor-tools .quiet-button, .floor-tools .icon-button {
+  min-height: 36px;
+  font-size: 12px;
+}
+.floor-tools .icon-button { height: 36px; width: 36px; flex-basis: 36px; }
+.floor-notes { margin-left: auto; }
+.floor-clock { min-height: 36px; font-size: 12px; color: var(--app-text-muted); }
+.floor-clock strong { font-size: 20px; font-variant-numeric: tabular-nums; color: var(--accent); }
+.floor-clock:hover strong { text-decoration: underline; text-underline-offset: 4px; }
+.floor-clock-actions .quiet-button { padding-inline: 10px; }
+.floor-capacity { flex: 1 1 130px; font-size: 12px; padding-left: 4px; color: var(--app-text-muted); }
+.floor-clock[data-urgent=true] strong, .floor-capacity[data-urgent=true] { color: var(--danger); }
+.floor-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.floor-presets button { padding: 6px; }
+.floor-presets button[aria-pressed=true] { color: var(--app-cta-text); background: var(--app-cta-bg); }
+.session-page .speech-timer { gap: 24px; }
+.session-page .session-board-grid > :first-child { gap: 16px; }
+.session-page .speech-timer[data-warning] > div:first-child { color: var(--notion-coral); }
+.session-page .speech-timer[data-warning] > div:first-child > div > div { color: inherit; }
+@media (min-width: 1280px) and (max-height: 900px) {
+  .session-page .session-board-grid { padding-block: 16px; }
+  .session-page .session-board-grid > :first-child { padding-block: 18px; gap: 12px; }
+  .session-page .speech-timer { gap: 14px; }
+  .session-page .speech-timer > div:first-child { width: clamp(224px, 34dvh, 300px); height: auto; aspect-ratio: 1; }
+  .session-page .speech-summary > div { padding-block: 10px; }
+}
+@media (max-width: 640px) {
+  .floor-capacity { order: 3; flex-basis: 100%; padding: 0; }
+  .floor-clock { gap: 5px; }
+  .floor-clock strong { font-size: 17px; }
+  .floor-tools, .floor-clock-actions { gap: 5px; }
+  .floor-tools .quiet-button { padding-inline: 7px; }
+}
+@media (max-width: 380px) {
+  .floor-clock svg { display: none; }
+  .floor-presets { grid-template-columns: repeat(2, 1fr); }
+}

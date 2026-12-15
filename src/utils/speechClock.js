@@ -1,8 +1,8 @@
 // Wall-clock time a speech has actually been running, in seconds. Kept apart
 // from the countdown so +15s/-15s and in-place edits can't skew what Stats
 // records. `now` is passed in (ms) so it stays pure and testable.
-export function createSpeechClock() {
-  let banked = 0;
+export function createSpeechClock(initialSeconds = 0) {
+  let banked = initialSeconds * 1000;
   let startedAt = null;
 
   return {
